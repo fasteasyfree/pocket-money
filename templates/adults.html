@@ -1,0 +1,9 @@
+<div class='card'><h2>Grown-ups</h2>
+<p class='small'>Grown-ups approve chores. To change currency or display options use Settings.</p>
+{{error_html}}
+{{table}}
+<form method='post' action='/adult/adults/add' class='inline' style='margin-top:14px;align-items:center'>
+<input type='text' name='name' placeholder='New grown-up name' maxlength='40' required>
+<input type='password' name='pin' placeholder='PIN (min 4)' minlength='4' maxlength='12' required>
+<button class='btn' type='submit'>Add grown-up</button></form>
+<div class='row' style='margin-top:12px;align-items:center'><a class='btn ghost small' href='/adult/settings'>Settings</a><a class='btn ghost small' href='/adult'>Back</a></div></div>

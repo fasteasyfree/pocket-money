@@ -1,0 +1,11 @@
+<div class='card'><h2>Edit kid</h2>
+{{error_html}}
+<form method='post' action='/adult/kids/edit/{{kid_id}}'>
+<label for='name'>Name</label>
+<input type='text' id='name' name='name' maxlength='40' value='{{kid_name}}' required>
+<label for='modifier'>Payout modifier</label>
+<input type='number' id='modifier' name='modifier' step='0.05' min='0' max='5' value='{{kid_modifier}}'>
+<p class='small'>1.0 = base value, 0.75 = 75% of the base chore value, 1.25 = 125%…</p>
+<p style='margin-top:12px'><button class='btn' type='submit'>Save changes</button></p>
+</form>
+<p style='margin-bottom:0'><a class='btn ghost small' href='/adult/kids'>Back</a></p></div>

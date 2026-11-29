@@ -1,0 +1,13 @@
+<div class='card' style='max-width:420px;margin:0 auto'>
+<h2>Welcome — set up the first grown-up</h2>
+<p class='small'>This is the first time the app is run. Enter a grown-up name and a PIN. You can add more grown-ups later.</p>
+{{error_html}}
+<form method='post' action='/adult/setup'>
+<label for='name'>Grown-up name</label>
+<input type='text' name='name' id='name' maxlength='40' required autofocus>
+<label for='pin'>PIN</label>
+<input type='password' name='pin' id='pin' minlength='4' maxlength='12' required>
+<label for='pin2'>Confirm PIN</label>
+<input type='password' name='pin2' id='pin2' minlength='4' maxlength='12' required>
+<p style='margin-top:12px'><button class='btn'>Create grown-up account</button></p>
+</form></div>

@@ -1,0 +1,66 @@
+<div class='card'>
+<h2>Record a chore</h2>
+{{error_html}}
+{{notice_html}}
+<form method='post' action='/add' enctype='multipart/form-data' onsubmit='return validateAdd()'>
+<p class='small' style='margin:0 0 4px'>Who did this?</p>
+<input type='hidden' name='kid' id='kid_hidden' value='{{default_kid}}' required>
+<div class='avatar-row' id='kid_row'>{{avatar_btns}}</div>
+<label for='chore'>Chore</label>
+<select id='chore' name='chore' required>{{chore_options}}</select>
+<label for='chore_date'>Date done</label>
+<input type='date' id='chore_date' name='chore_date' value='{{today}}' required>
+<label for='time_slot'>Time of day <span class='small'>({{slot_label}})</span></label>
+<select id='time_slot' name='time_slot'{{slot_required_attr}}>{{slot_options}}</select>
+<label for='description'>Description <span class='small'>(optional)</span></label>
+<textarea id='description' name='description' maxlength='1000' placeholder='Anything extra — time taken, how it went...'></textarea>
+<label for='photo'>Photo <span class='small'>(optional · JPG/PNG/GIF/WEBP, max {{max_photo_mb}})</span></label>
+{{camera_zone}}
+<input type='file' id='photo' name='photo' accept='image/*' capture='environment' hidden>
+<div id='photo_preview' hidden>
+<img id='photo_preview_img' alt='Selected photo'>
+<button type='button' class='photo-x' id='photo_preview_x' title='Delete this photo' aria-label='Delete this photo'>✕</button>
+</div>
+<p style='margin-top:16px'><button class='btn' type='submit'>Record chore</button></p>
+</form></div>
+<script>
+function validateAdd() {
+  if (!document.getElementById('kid_hidden').value) {
+    alert('Pick who did the chore (tap an avatar) first.');
+    return false;
+  }
+  return true;
+}
+function selectKid(btn) {
+  document.querySelectorAll('.avatar-btn').forEach(function(b){ b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  document.getElementById('kid_hidden').value = btn.getAttribute('data-name');
+}
+(function() {
+  const existing = document.getElementById('kid_hidden').value;
+  if (existing) {
+    document.querySelectorAll('.avatar-btn').forEach(function(b){
+      if (b.getAttribute('data-name') === existing) b.classList.add('selected');
+    });
+  }
+})();
+var photoInput = document.getElementById('photo');
+var preview = document.getElementById('photo_preview');
+var previewImg = document.getElementById('photo_preview_img');
+function updatePreview() {
+  if (photoInput.files && photoInput.files[0]) {
+    previewImg.src = URL.createObjectURL(photoInput.files[0]);
+    preview.hidden = false;
+  } else {
+    preview.hidden = true;
+    previewImg.src = '';
+  }
+}
+photoInput.addEventListener('change', updatePreview);
+document.getElementById('photo_preview_x').addEventListener('click', function() {
+  try { URL.revokeObjectURL(previewImg.src); } catch (e) {}
+  photoInput.value = '';
+  preview.hidden = true;
+  previewImg.src = '';
+});
+</script>

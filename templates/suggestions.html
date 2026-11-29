@@ -1,0 +1,12 @@
+<div class='card'>
+<h2>Chore suggestions</h2>
+<p class='small'>Kids suggest chores here. Approving adds the chore to the chore list (kids can then record it as normal). Disagreeing sends the suggestion back to the kid with your reason — they can update and resubmit.</p>
+{{error_html}}
+{{notice_html}}
+</div>
+<div style='display:flex;flex-direction:column;gap:12px;margin-top:12px'>{{list_html}}</div>
+<script>function toggleRationale(id) {
+  var f = document.getElementById('disagree_' + id);
+  if (f) f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}</script>
+<p style='margin-bottom:0;margin-top:12px'><a class='btn ghost small' href='/adult'>Back</a></p>

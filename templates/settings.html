@@ -1,0 +1,56 @@
+<div class='card'><h2>Settings</h2>
+<p class='small'>Changes here are display-only: stored amounts are interpreted in the configured currency, not converted.</p>
+{{error_html}}
+<form method='post' action='/adult/settings'>
+<h3 class='section'>Branding</h3>
+<label for='app_name'>App name</label>
+<input type='text' name='app_name' id='app_name' maxlength='40' value='{{app_name}}'>
+<label for='app_tagline'>Tagline</label>
+<input type='text' name='app_tagline' id='app_tagline' maxlength='100' value='{{app_tagline}}'>
+<p class='small'>Shown in the page header and browser tab. Leave the tagline empty to hide it.</p>
+<h3 class='section'>Currency</h3>
+<label for='currency_code'>Currency code</label>
+<input type='text' name='currency_code' id='currency_code' maxlength='6' value='{{code}}'>
+<label for='currency_symbol'>Symbol</label>
+<input type='text' name='currency_symbol' id='currency_symbol' maxlength='4' value='{{symbol}}'>
+<label for='currency_decimals'>Decimal places</label>
+<select name='currency_decimals' id='currency_decimals'>{{dec_options}}</select>
+<label>Number format</label>
+<div class='radio-row'>{{format_radios}}</div>
+<label>Symbol position</label>
+<div class='radio-row'>{{position_radios}}</div>
+<div class='notice small'>Sample: <b>{{sample}}</b></div>
+<h3 class='section'>Display</h3>
+<label class='check'><input type='checkbox' name='allow_recording' value='1' {{allow_recording}}> Allow kids to record chores</label>
+<label class='check'><input type='checkbox' name='exact_timestamps' value='1' {{exact_timestamps}}> Show exact timestamps instead of friendly times</label>
+<h3 class='section'>Camera</h3>
+<label class='check'><input type='checkbox' name='allow_camera' value='1' {{allow_camera}}> Allow kids to capture photos with the camera</label>
+<label for='max_photo_mb'>Maximum photo size (MB)</label>
+<input type='number' name='max_photo_mb' id='max_photo_mb' min='0.5' max='20' step='0.5' value='{{max_mb}}'>
+<p class='small'>Applies to chore photos and kid avatar photos. 0.5 – 20 MB.</p>
+<h3 class='section'>Appearance</h3>
+<label for='default_theme'>Default theme</label>
+<select name='default_theme' id='default_theme'>{{theme_opts}}</select>
+<p class='small'>Used for visitors who have not picked a theme or do not have a preference saved.</p>
+<h3 class='section'>Weeks</h3>
+<label for='week_start_day'>Start of a week (chore period)</label>
+<select name='week_start_day' id='week_start_day'>{{week_day_opts}}</select>
+<p class='small'>Pocket money is paid out weekly — this sets when the next week begins (e.g. Saturday for Saturday pocket money). Used by My Chores week grouping and the Stats “This week so far” preset.</p>
+<label class='check'><input type='checkbox' name='week_complete_delete_photos' value='1' {{delete_photos_on_complete}}> Delete photo uploads when a week is marked complete</label>
+<p class='small'>Only the week’s chore photo uploads are removed to save storage — the entries and all other data are kept, and kid avatar photos are never deleted.</p>
+<label class='check'><input type='checkbox' name='weeks_default_expanded' value='1' {{weeks_expanded}}> Start weeks expanded on My Chores</label>
+<p class='small'>When on, weeks are shown open by default; otherwise they start contracted.</p>
+<h3 class='section'>Time slots</h3>
+<p class='small' style='margin-top:0'>Which parts of the day kids can pick when recording a chore.</p>
+{{time_slot_checkboxes}}
+<label class='check'><input type='checkbox' name='time_slot_required' value='1' {{time_slot_required_attr}}> Require a time slot</label>
+<p class='small'>When off, kids can leave the time slot empty. At least one time slot must stay enabled.</p>
+<h3 class='section'>Re-submissions</h3>
+<label class='check'><input type='checkbox' name='allow_resubmit' value='1' {{allow_resubmit}}> Allow kids to re-submit rejected chores</label>
+<p class='small'>When on, kids can re-submit a rejected chore from “My chores”. Grown-ups can also block re-submissions per submission on the approvals page.</p>
+<h3 class='section'>Stats</h3>
+<label for='default_stats_period'>Default stats period</label>
+<select name='default_stats_period' id='default_stats_period'>{{period_opts}}</select>
+<p style='margin-top:16px'><button class='btn' type='submit'>Save settings</button></p>
+</form>
+<p style='margin-bottom:0'><a class='btn ghost small' href='/adult'>Back</a></p></div>

@@ -1,0 +1,9 @@
+<div class='card'><h2>Kids</h2>
+{{error_html}}
+<p class='small'>Upload a photo per kid — it shows wherever their avatar is used. Modifier scales the chore value (1.0 = base).</p>
+{{list_html}}
+<form method='post' action='/adult/kids/add' class='inline' style='margin-top:14px;align-items:center'>
+<input type='text' name='name' placeholder='New kid name' maxlength='40' required>
+<input type='number' name='modifier' step='0.05' min='0' max='5' placeholder='Modifier (default 1.0)' value='1.00'>
+<button class='btn' type='submit'>Add kid</button></form>
+<p style='margin-bottom:0;margin-top:10px'><a class='btn ghost small' href='/adult'>Back</a></p></div>

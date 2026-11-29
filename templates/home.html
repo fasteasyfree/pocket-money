@@ -1,0 +1,18 @@
+<div class='grid'>
+<div class='card'>
+<h2>Kids</h2>
+<p class='small' style='margin-top:10px'>Tap your avatar to see your chores:</p>
+{{kid_line}}
+{{chore_line}}
+<p style='margin:14px 0 0'><a class='btn' href='/add'>Record a chore</a></p>
+</div>
+<div class='grid'>
+<div class='card'><h2>Overview</h2>
+<p><span class='tag'>{{pending}} pending</span> <span class='tag'>{{approved}} approved</span> <span class='tag'>{{rejected}} rejected</span></p>
+<p><span class='tag'>Earned: {{earned}}</span></p>
+{{last_html}}
+</div>
+<div class='card'><h2>Grown-up approval</h2>
+<p class='small'>Approve or reject entries — approving means the chore is confirmed done.</p>
+<p style='margin-bottom:0'><a class='btn ghost' href='/adult'>Open approval screen</a></p>
+</div></div></div>

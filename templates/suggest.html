@@ -1,0 +1,24 @@
+<div class='card'>
+<h2>Suggest a chore</h2>
+<p class='small'>Ask for a chore on the list. A grown-up will approve it (it gets added to the chore list) or give you a reason not to — you can then update and resubmit.</p>
+{{error_html}}
+{{notice_html}}
+{{avatar_row}}
+{{notice2}}
+{{suggestions_html}}
+<form method='post' action='/suggest' style='margin-top:14px'>
+<input type='hidden' name='kid' id='suggest_kid' value='{{kid_name}}'>
+<label for='suggest_name'>Chore name</label>
+<input type='text' id='suggest_name' name='name' maxlength='60' placeholder='e.g. Water the plants' required>
+<label for='suggest_description'>What would it entail? <span class='small'>(optional)</span></label>
+<textarea id='suggest_description' name='description' maxlength='500' placeholder='A brief description of the chore…'></textarea>
+<label for='suggest_value'>Suggested value</label>
+<input type='number' id='suggest_value' name='value' step='0.01' min='0' placeholder='e.g. 2.50' required>
+<p style='margin-top:8px'><button class='btn' type='submit'>Suggest chore</button></p>
+</form>
+<script>
+function goToKid(btn) {
+  window.location = '/suggest?kid=' + encodeURIComponent(btn.getAttribute('data-name'));
+}
+</script>
+</div>

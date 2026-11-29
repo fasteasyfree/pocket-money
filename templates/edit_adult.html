@@ -1,0 +1,8 @@
+<div class='card'><h2>Edit grown-up</h2>
+{{error_html}}
+<form method='post' action='/adult/adults/edit/{{adult_id}}'>
+<label for='name'>Name</label>
+<input type='text' id='name' name='name' maxlength='40' value='{{adult_name}}' required>
+<p style='margin-top:12px'><button class='btn' type='submit'>Save changes</button></p>
+</form>
+<p style='margin-bottom:0'><a class='btn ghost small' href='/adult/adults'>Back</a></p></div>

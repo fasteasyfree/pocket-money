@@ -1,0 +1,17 @@
+services:
+  pocket-money:
+    build: .
+    image: pocket-money:v11
+    container_name: pocket-money-v11
+    ports:
+      - "8079:8079"
+    environment:
+      PORT: "8079"
+      POCKET_MONEY_DB: /data/pocket_money.db
+      POCKET_MONEY_PHOTOS: /data/photos
+    volumes:
+      - pocket-money-v11-data:/data
+    restart: unless-stopped
+
+volumes:
+  pocket-money-v11-data:
