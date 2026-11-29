@@ -1,8 +1,8 @@
 services:
   pocket-money:
     build: .
-    image: pocket-money:v11
-    container_name: pocket-money-v11
+    image: pocket-money
+    container_name: pocket-money
     ports:
       - "8079:8079"
     environment:
