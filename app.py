@@ -254,101 +254,128 @@ def max_photo_mb_str():
     mb = max(0.5, min(20.0, mb))
     return "{:g} MB".format(mb)
 
-def camera_zone(prefix, input_id):
-    """Upload/capture-controls + script for a file input.
-    Always renders the Upload photo button; capture controls are omitted if the
-    camera is disabled in settings."""
-    btn_row = (
-        "<div class='photo-btn-row'>"
-        "<button type='button' class='btn camera' id='" + prefix + "_upload' onclick='document.getElementById(\"" + input_id + "\").click()'>Upload photo</button>"
-    )
-    zone_tail = ""
-    script = ""
-    if get_setting_bool("allow_camera", True):
-        btn_row += (
-            "<span class='or-label'>-or-</span>"
-            "<button type='button' class='btn camera' id='" + prefix + "_start'>📷 Capture photo</button>"
-        )
-        zone_tail = (
-            "<button type='button' class='btn ok small' id='" + prefix + "_snap' hidden>Take photo</button>"
-            "<button type='button' class='btn ghost small' id='" + prefix + "_cancel' hidden>Cancel</button>"
-            "<p class='small camera-status' id='" + prefix + "_status' hidden></p>"
-            "<video id='" + prefix + "_video' class='camera-video' autoplay playsinline muted hidden></video>"
-            "<canvas id='" + prefix + "_canvas' hidden></canvas>"
-        )
-        script = "<script>" + _camera_script(prefix, input_id) + "</script>"
-    btn_row += "</div>"
+def camera_zone(prefix, input_id, auto_submit=True):
+    """A single photo button + script for a file input.
+    One button: it tries the camera first (snapshot + direct upload); if the
+    camera is unavailable, denied, or the user picks the fallback link, the
+    file picker is opened instead. Either path attaches the photo and submits
+    the enclosing form (no two-stage flow)."""
+    camera_allowed = get_setting_bool("allow_camera", True)
+    if camera_allowed:
+        btn_label = "📷 Take photo"
+        pick_link = "<a href='#' class='small pick-link' id='" + prefix + "_pick'>or choose an existing photo</a>"
+    else:
+        btn_label = "Choose photo"
+        pick_link = ""
+    script = "<script>" + _camera_script(prefix, input_id, auto_submit, camera_allowed) + "</script>"
     return (
         "<div class='camera-zone' id='" + prefix + "_zone'>"
-        + btn_row + zone_tail + "</div>"
-        + script
+        "<div class='photo-btn-row'>"
+        "<button type='button' class='btn camera' id='" + prefix + "_take'>" + btn_label + "</button>"
+        + pick_link +
+        "</div>"
+        "<p class='small camera-status' id='" + prefix + "_status' hidden></p>"
+        + ("<video id='" + prefix + "_video' class='camera-video' autoplay playsinline muted hidden></video>"
+           "<canvas id='" + prefix + "_canvas' hidden></canvas>" if camera_allowed else "") +
+        "</div>" + script
     )
 
-def _camera_script(prefix, input_id):
-    return (
-        "(function(){"
+def _camera_script(prefix, input_id, auto_submit=True, camera_allowed=True):
+    body = (
         "var zone = document.getElementById('" + prefix + "_zone');"
         "if (!zone) return;"
-        "var start = document.getElementById('" + prefix + "_start');"
-        "var snap = document.getElementById('" + prefix + "_snap');"
-        "var cancel = document.getElementById('" + prefix + "_cancel');"
+        "var takeBtn = document.getElementById('" + prefix + "_take');"
+        "var pickLink = document.getElementById('" + prefix + "_pick');"
         "var status = document.getElementById('" + prefix + "_status');"
         "var video = document.getElementById('" + prefix + "_video');"
         "var canvas = document.getElementById('" + prefix + "_canvas');"
-        "var fileInput = document.getElementById('" + input_id + "');"
+        "var input = document.getElementById('" + input_id + "');"
+        "if (!input) return;"
+        "var form = input.closest('form');"
+        "var autoSubmit = " + ("true" if auto_submit else "false") + ";"
+        "var cameraAllowed = " + ("true" if camera_allowed else "false") + ";"
         "var stream = null;"
+        "var busy = false;"
+        "var suppressChangeSubmit = false;"
         "function stopStream() {"
         "  if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }"
+        "  if (video) { video.hidden = true; video.srcObject = null; }"
         "}"
         "function setStatus(msg, isErr) {"
-        "  status.textContent = msg;"
-        "  status.classList.toggle('err', !!isErr);"
-        "  status.hidden = false;"
+        "  if (!status) return;"
+        "  status.textContent = msg; status.classList.toggle('err', !!isErr); status.hidden = false;"
         "}"
-        "function resetButtons() { start.hidden = false; snap.hidden = true; cancel.hidden = true; }"
-        "start.addEventListener('click', function(){"
-        "  status.hidden = true;"
+        "function submitForm() {"
+        "  stopStream();"
+        "  if (form && autoSubmit) {"
+        "    if (form.requestSubmit) form.requestSubmit(); else form.submit();"
+        "  }"
+        "}"
+        "function attachAndSubmit(file) {"
+        "  try {"
+        "    var dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;"
+        "  } catch (e) { setStatus('Could not attach the photo — pick a file instead.', true); return; }"
+        "  suppressChangeSubmit = true;"
+        "  input.dispatchEvent(new Event('change', { bubbles: true }));"
+        "  setTimeout(submitForm, 250);"
+        "}"
+        "function openPicker(msg) {"
+        "  stopStream();"
+        "  if (msg) setStatus(msg, true);"
+        "  input.click();"
+        "}"
+        "takeBtn.addEventListener('click', function(){"
+        "  if (busy) return; busy = true;"
+        "  if (!cameraAllowed) { busy = false; openPicker(); return; }"
+        "  setStatus('', false); status.hidden = true;"
         "  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {"
-        "    setStatus('Camera is not available in this browser — use the file picker below.', true);"
-        "    return;"
+        "    setStatus('Camera is not available in this browser — picking a file instead.', true);"
+        "    setTimeout(function(){ busy = false; }, 100);"
+        "    openPicker(); return;"
         "  }"
         "  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false}).then(function(s){"
-        "    stream = s; video.srcObject = s; video.hidden = false; start.hidden = true; snap.hidden = false; cancel.hidden = false;"
-        "    var p = video.play(); if (p && p.catch) p.catch(function(){});"
+        "    stream = s; video.srcObject = s; video.hidden = false;"
+        "    var started = Date.now();"
+        "    var poll = setInterval(function(){"
+        "      if (video.videoWidth > 0) {"
+        "        clearInterval(poll);"
+        "        try {"
+        "          canvas.width = video.videoWidth; canvas.height = video.videoHeight;"
+        "          var ctx = canvas.getContext('2d');"
+        "          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);"
+        "          canvas.toBlob(function(blob){"
+        "            busy = false;"
+        "            if (!blob) { setStatus('Could not capture the photo — picking a file instead.', true); openPicker(); return; }"
+        "            var file = new File([blob], 'photo.jpg', { type: 'image/jpeg' });"
+        "            setStatus('Photo captured.', false);"
+        "            attachAndSubmit(file);"
+        "          }, 'image/jpeg', 0.92);"
+        "        } catch (e) { busy = false; setStatus('Could not capture the photo — picking a file instead.', true); openPicker(); }"
+        "      } else if (Date.now() - started > 3000) {"
+        "        clearInterval(poll); busy = false;"
+        "        stopStream();"
+        "        setStatus('Camera started but produced no image — picking a file instead.', true);"
+        "        openPicker();"
+        "      }"
+        "    }, 100);"
         "  }).catch(function(err){"
-        "    var msg = 'Camera unavailable — use the file picker below.';"
-        "    if (err && err.name === 'NotAllowedError') msg = 'Camera access was denied — use the file picker below.';"
-        "    else if (err && err.name === 'NotFoundError') msg = 'No camera was found — use the file picker below.';"
-        "    else if (err && err.name === 'NotReadableError') msg = 'Camera is in use by another app — use the file picker below.';"
-        "    setStatus(msg, true); resetButtons();"
+        "    busy = false;"
+        "    var msg = 'Camera unavailable — picking a file instead.';"
+        "    if (err && err.name === 'NotAllowedError') msg = 'Camera access was denied — picking a file instead.';"
+        "    else if (err && err.name === 'NotFoundError') msg = 'No camera was found — picking a file instead.';"
+        "    else if (err && err.name === 'NotReadableError') msg = 'Camera is in use by another app — picking a file instead.';"
+        "    openPicker(msg);"
         "  });"
         "});"
-        "snap.addEventListener('click', function(){"
-        "  try {"
-        "    canvas.width = video.videoWidth || 640;"
-        "    canvas.height = video.videoHeight || 480;"
-        "    var ctx = canvas.getContext('2d');"
-        "    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);"
-        "    canvas.toBlob(function(blob){"
-        "      if (!blob) { setStatus('Could not capture photo — use the file picker below.', true); return; }"
-        "      try {"
-        "        var file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });"
-        "        var dt = new DataTransfer();"
-        "        dt.items.add(file);"
-        "        fileInput.files = dt.files;"
-        "        setStatus('Photo captured.', false);"
-        "        fileInput.dispatchEvent(new Event('change', { bubbles: true }));"
-        "      } catch (e) { setStatus('Could not attach the photo — use the file picker below.', true); }"
-        "      stopStream();"
-        "      video.hidden = true;"
-        "      resetButtons();"
-        "    }, 'image/jpeg', 0.92);"
-        "  } catch (e) { setStatus('Could not capture — use the file picker below.', true); }"
+        "if (pickLink) pickLink.addEventListener('click', function(e){ e.preventDefault(); stopStream(); openPicker(); });"
+        "input.addEventListener('change', function(){"
+        "  if (suppressChangeSubmit) { suppressChangeSubmit = false; return; }"
+        "  if (input.files && input.files[0]) setTimeout(submitForm, 250);"
         "});"
-        "cancel.addEventListener('click', function(){"
-        "  stopStream(); video.hidden = true; resetButtons();"
-        "});"
-        "})();"
+    )
+    return (
+        "(function(){ var boot = function(){ " + body + " };"
+        " if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot(); })();"
     )
 
 def stat_period_range(period, start_raw, end_raw):
@@ -600,7 +627,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS chore_list (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL UNIQUE,
-            value INTEGER DEFAULT 0
+            value INTEGER DEFAULT 0,
+            description TEXT DEFAULT ''
         );
         CREATE TABLE IF NOT EXISTS adults (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -634,6 +662,9 @@ def init_db():
             conn.execute("ALTER TABLE chores ADD COLUMN no_resubmit INTEGER NOT NULL DEFAULT 0")
         if "time_slot" not in cols:
             conn.execute("ALTER TABLE chores ADD COLUMN time_slot TEXT NOT NULL DEFAULT ''")
+        chore_cols = {r["name"] for r in conn.execute("PRAGMA table_info(chore_list)")}
+        if "description" not in chore_cols:
+            conn.execute("ALTER TABLE chore_list ADD COLUMN description TEXT DEFAULT ''")
     PHOTOS.mkdir(parents=True, exist_ok=True)
 
 def esc(s): return html.escape(str(s), quote=True)
@@ -718,11 +749,11 @@ def get_kids():
 
 def chores_detail():
     with db() as conn:
-        return conn.execute("SELECT id, name, value FROM chore_list ORDER BY name").fetchall()
+        return conn.execute("SELECT id, name, value, description FROM chore_list ORDER BY name").fetchall()
 
 def get_chore(name):
     with db() as conn:
-        return conn.execute("SELECT id, name, value FROM chore_list WHERE name=?", (name,)).fetchone()
+        return conn.execute("SELECT id, name, value, description FROM chore_list WHERE name=?", (name,)).fetchone()
 
 def get_chore_list():
     with db() as conn:
@@ -1331,7 +1362,7 @@ class Handler(BaseHTTPRequestHandler):
         chores = chores_detail()
         default_kid = qs_get(qs, "kid")
         chore_options = "<option value=''>— pick a chore —</option>" + "".join(
-            "<option value='" + esc(c["name"]) + "' data-value='" + esc(c["value"]) + "'>" + esc(c["name"]) + " (" + esc(fmt_money(c["value"])) + ")</option>" for c in chores)
+            "<option value='" + esc(c["name"]) + "' data-value='" + esc(c["value"]) + "' data-description='" + esc(c["description"] or "") + "'>" + esc(c["name"]) + " (" + esc(fmt_money(c["value"])) + ")</option>" for c in chores)
         today = datetime.now().strftime("%Y-%m-%d")
         err = qs_get(qs, "err")
         enabled_slots = enabled_time_slots()
@@ -1362,7 +1393,7 @@ class Handler(BaseHTTPRequestHandler):
             slot_required_attr=" required" if slot_required else "",
             slot_options=slot_options,
             max_photo_mb=esc(max_photo_mb_str()),
-            camera_zone=camera_zone('add', 'photo'),
+            camera_zone=camera_zone('add', 'photo', auto_submit=False),
             error_html="<div class='warn'>" + esc(err) + "</div>" if err else "",
             notice_html=notice,
         )
@@ -2332,6 +2363,7 @@ class Handler(BaseHTTPRequestHandler):
             chore_id=chore_id,
             chore_name=esc(c["name"]),
             chore_value=f"{int(c['value'] or 0) / divisor:.{dec}f}",
+            chore_description=esc(c["description"] or ""),
             error_html=err_html_for(self),
         )
         self.html_page("Edit chore", body, adult=adult)
@@ -2341,6 +2373,7 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect("/adult"); return
         form = parse_form(self)
         name = field(form, "name")[:60]
+        description = field(form, "description")[:200]
         raw = field(form, "value")
         try:
             dec = int(get_setting("currency_decimals", "2") or 2)
@@ -2357,7 +2390,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.redirect("/adult/chores?err=" + urllib.parse.quote("That chore no longer exists.")); return
             old_name = c["name"]
             try:
-                conn.execute("UPDATE chore_list SET name=?, value=? WHERE id=?", (name, minor, chore_id))
+                conn.execute("UPDATE chore_list SET name=?, value=?, description=? WHERE id=?", (name, minor, description, chore_id))
             except Exception:
                 self.redirect("/adult/chores/edit/" + str(chore_id) + "?err=" + urllib.parse.quote("A chore with that name already exists.")); return
             if old_name != name:
@@ -2456,18 +2489,20 @@ class Handler(BaseHTTPRequestHandler):
             minor = int(c["value"] or 0)
             dec = int(get_setting("currency_decimals", "2") or 2)
             divisor = 10 ** dec
+            desc = c["description"] or ""
             rows += (
                 "<tr><td><b>" + esc(c["name"]) + "</b></td>"
+                "<td class='chore-desc-cell'>" + (esc(desc) if desc else "<span class='small'>—</span>") + "</td>"
                 "<td class='val'>" + esc(fmt_money(minor)) + "</td>"
                 "<td class='val'><form method='post' action='/adult/chores/value/" + str(c["id"]) + "' class='inline'>"
                 "<input type='number' name='value' step='0.01' min='0' value='" + "{:.2f}".format(minor / divisor) + "'>"
                 "<button class='btn ghost small' type='submit'>Save</button></form></td>"
-                "<td><a class='btn ghost small' href='/adult/chores/edit/" + str(c["id"]) + "'>Edit name</a> "
+                "<td><a class='btn ghost small' href='/adult/chores/edit/" + str(c["id"]) + "'>Edit</a> "
                 "<form method='post' action='/adult/chores/delete/" + str(c["id"]) + "' class='inline' onsubmit='return confirm(\"Delete this chore from the list? Kids recording it will keep their entries.\");'>"
                 "<button class='btn bad small' type='submit'>Delete</button></form></td></tr>"
             )
         table = (
-            "<table class='table'><thead><tr><th>Chore</th><th>Value</th><th>Edit value</th><th></th></tr></thead><tbody>"
+            "<table class='table'><thead><tr><th>Chore</th><th>Description</th><th>Value</th><th>Edit value</th><th></th></tr></thead><tbody>"
             + rows + "</tbody></table>" if rows else "<div class='card empty'>No chores on the list yet.</div>"
         )
         body = render_template("chores.html", table=table, error_html=err_html_for(self))
@@ -2478,6 +2513,7 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect("/adult"); return
         form = parse_form(self)
         name = field(form, "name")[:60]
+        description = field(form, "description")[:200]
         raw = field(form, "value")
         try:
             dec = int(get_setting("currency_decimals", "2") or 2)
@@ -2491,7 +2527,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         with db() as conn:
             try:
-                conn.execute("INSERT INTO chore_list (name, value) VALUES (?,?)", (name, minor))
+                conn.execute("INSERT INTO chore_list (name, value, description) VALUES (?,?,?)", (name, minor, description))
             except Exception:
                 self.redirect("/adult/chores?err=" + urllib.parse.quote("A chore with that name already exists."))
                 return
@@ -2531,6 +2567,10 @@ class Handler(BaseHTTPRequestHandler):
             kid_name = ""
         err = qs_get(qs, "err")
         notice = qs_get(qs, "notice")
+        pass_name = qs_get(qs, "name")
+        pass_desc = qs_get(qs, "description")
+        pass_val = qs_get(qs, "value")
+        edit_id = qs_get(qs, "edit_id")
         err_html = "<div class='warn'>" + esc(err) + "</div>" if err else ""
         notice_html = "<div class='notice'>" + esc(notice) + "</div>" if notice else ""
         avatar_btns = "".join(
@@ -2557,6 +2597,10 @@ class Handler(BaseHTTPRequestHandler):
                 cards = []
                 for s in suggestions:
                     status = s["status"]
+                    if status == "rejected" and str(s["id"]) == edit_id and (pass_name or pass_desc or pass_val):
+                        edit_name, edit_desc, edit_val = pass_name, pass_desc, pass_val
+                    else:
+                        edit_name, edit_desc, edit_val = s["name"], s["description"], "{:.2f}".format(int(s["value"] or 0) / divisor)
                     if status == "approved":
                         badge = "<span class='tag'>Added to chore list</span>"
                     elif status == "rejected":
@@ -2575,11 +2619,11 @@ class Handler(BaseHTTPRequestHandler):
                         + ("<div class='rationale'><b>Grown-up said:</b> " + esc(s["rationale"]) + "</div>" if s["rationale"] else "")
                         + ("<form method='post' action='/suggest/" + str(s["id"]) + "/update' style='margin-top:8px'>"
                            "<label class='small' for='edit_name_" + str(s["id"]) + "'>Chore</label>"
-                           "<input type='text' id='edit_name_" + str(s["id"]) + "' name='name' maxlength='60' value='" + esc(s["name"]) + "' required>"
+                           "<input type='text' id='edit_name_" + str(s["id"]) + "' name='name' maxlength='60' value='" + esc(edit_name) + "' required>"
                            "<label class='small' for='edit_desc_" + str(s["id"]) + "'>Description</label>"
-                           "<textarea id='edit_desc_" + str(s["id"]) + "' name='description' maxlength='500'>" + esc(s["description"]) + "</textarea>"
+                           "<textarea id='edit_desc_" + str(s["id"]) + "' name='description' maxlength='500'>" + esc(edit_desc) + "</textarea>"
                            "<label class='small' for='edit_val_" + str(s["id"]) + "'>Suggested value</label>"
-                           "<input type='number' id='edit_val_" + str(s["id"]) + "' name='value' step='0.01' min='0' value='" + "{:.2f}".format(val_major) + "' required>"
+                           "<input type='number' id='edit_val_" + str(s["id"]) + "' name='value' step='0.01' min='0' value='" + esc(edit_val) + "' required>"
                            "<input type='hidden' name='kid' value='" + esc(kid_name) + "'>"
                            "<p style='margin-top:8px'><button class='btn' type='submit'>Update &amp; resubmit</button></p>"
                            "</form>" if status == "rejected" else "")
@@ -2597,6 +2641,9 @@ class Handler(BaseHTTPRequestHandler):
             notice2=notice2,
             suggestions_html=suggestions_html,
             kid_name=esc(kid_name),
+            suggest_name=esc(pass_name),
+            suggest_description=esc(pass_desc),
+            suggest_value=esc(pass_val),
         )
         self.html_page("Suggest a chore", body, adult=adult)
 
@@ -2607,11 +2654,12 @@ class Handler(BaseHTTPRequestHandler):
         description = field(form, "description")[:500]
         raw = field(form, "value")
         kid_row = get_kid(kid)
+        preserve = "name=" + urllib.parse.quote(name) + "&description=" + urllib.parse.quote(description) + "&value=" + urllib.parse.quote(raw)
         if not kid_row:
-            self.redirect("/suggest?err=" + urllib.parse.quote("Pick who this suggestion is for.")); return
+            self.redirect("/suggest?" + preserve + "&err=" + urllib.parse.quote("Pick who this suggestion is for.")); return
         minor = self._parse_suggested_value(raw)
         if not name or minor is None:
-            self.redirect("/suggest?kid=" + urllib.parse.quote(kid) + "&err=" + urllib.parse.quote("Enter a chore name and a valid value.")); return
+            self.redirect("/suggest?kid=" + urllib.parse.quote(kid) + "&" + preserve + "&err=" + urllib.parse.quote("Enter a chore name and a valid value.")); return
         ts = now_iso()
         with db() as conn:
             conn.execute(
@@ -2622,12 +2670,14 @@ class Handler(BaseHTTPRequestHandler):
     def _parse_suggested_value(self, raw):
         try:
             dec = int(get_setting("currency_decimals", "2") or 2)
-            val = float((raw or "").strip().replace(",", "."))
-            if val < 0:
-                return None
-            return int(round(val * 10 ** dec))
         except Exception:
+            dec = 2
+        # same rule as the chore list: a bare whole number is minor units
+        # (50 = 50p/cents); a decimal is major units (2.50 = 2.50)
+        minor = parse_chore_value(raw, dec)
+        if minor is None or minor < 0:
             return None
+        return minor
 
     def route_suggestion_update(self, suggestion_id):
         form = parse_form(self)
@@ -2641,7 +2691,11 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect("/suggest?err=" + urllib.parse.quote("That suggestion no longer exists.")); return
         minor = self._parse_suggested_value(raw)
         if not name or minor is None:
-            self.redirect("/suggest?kid=" + urllib.parse.quote(kid) + "&err=" + urllib.parse.quote("Enter a chore name and a valid value.")); return
+            preserve = ("edit_id=" + str(s["id"]) + "&name=" + urllib.parse.quote(name)
+                        + "&description=" + urllib.parse.quote(description)
+                        + "&value=" + urllib.parse.quote(raw))
+            self.redirect("/suggest?kid=" + urllib.parse.quote(kid) + "&" + preserve
+                          + "&err=" + urllib.parse.quote("Enter a chore name and a valid value.")); return
         ts = now_iso()
         with db() as conn:
             conn.execute(
@@ -2721,7 +2775,7 @@ class Handler(BaseHTTPRequestHandler):
             existing = conn.execute("SELECT id FROM chore_list WHERE name=?", (s["name"],)).fetchone()
             if existing:
                 self.redirect("/adult/suggestions?err=" + urllib.parse.quote("A chore with that name already exists on the list — not adding a duplicate.")); return
-            conn.execute("INSERT INTO chore_list (name, value) VALUES (?,?)", (s["name"], int(s["value"] or 0)))
+            conn.execute("INSERT INTO chore_list (name, value, description) VALUES (?,?,?)", (s["name"], int(s["value"] or 0), s["description"] or ""))
             conn.execute("UPDATE chore_suggestions SET status='approved', rationale='', updated_at=? WHERE id=?", (now_iso(), suggestion_id))
         self.redirect("/adult/suggestions?notice=" + urllib.parse.quote("'" + s["name"] + "' added to the chore list."))
 
@@ -2774,14 +2828,8 @@ class Handler(BaseHTTPRequestHandler):
                 + "<button class='btn ghost small' type='submit'>Save</button></form>"
                 + "<form method='post' action='/adult/kids/photo/" + str(k["id"]) + "' enctype='multipart/form-data' class='inline photo-form' id='kidphoto_form_" + str(k["id"]) + "'>"
                 + camera_zone('kidphoto' + str(k["id"]), 'kidphoto_' + str(k["id"]))
-                + "<input type='file' id='kidphoto_" + str(k["id"]) + "' name='photo' accept='image/*' capture='environment' hidden>"
-                + "<script>(function(){"
-                + "var input = document.getElementById('kidphoto_" + str(k["id"]) + "');"
-                + "var form = document.getElementById('kidphoto_form_" + str(k["id"]) + "');"
-                + "input.addEventListener('change', function(){"
-                + "  if (input.files && input.files[0] && form) form.submit();"
-                + "});"
-                + "})();</script></form>"
+                + "<input type='file' id='kidphoto_" + str(k["id"]) + "' name='photo' accept='image/*' hidden>"
+                + "</form>"
                 + "<a class='btn ghost small' href='/adult/kids/edit/" + str(k["id"]) + "'>Edit</a> "
                 + "<form method='post' action='/adult/kids/delete/" + str(k["id"]) + "' class='inline' onsubmit='return confirm(\"Delete this kid? Their chore entries will stay in the log.\");'>"
                 + "<button class='btn bad small' type='submit'>Delete kid</button></form>"

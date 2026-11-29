@@ -8,6 +8,7 @@
 <div class='avatar-row' id='kid_row'>{{avatar_btns}}</div>
 <label for='chore'>Chore</label>
 <select id='chore' name='chore' required>{{chore_options}}</select>
+<div id='chore_desc' class='chore-desc' hidden><span class='chore-desc-label'>What&rsquo;s expected</span><span id='chore_desc_text'></span></div>
 <label for='chore_date'>Date done</label>
 <input type='date' id='chore_date' name='chore_date' value='{{today}}' required>
 <label for='time_slot'>Time of day <span class='small'>({{slot_label}})</span></label>
@@ -16,7 +17,7 @@
 <textarea id='description' name='description' maxlength='1000' placeholder='Anything extra — time taken, how it went...'></textarea>
 <label for='photo'>Photo <span class='small'>(optional · JPG/PNG/GIF/WEBP, max {{max_photo_mb}})</span></label>
 {{camera_zone}}
-<input type='file' id='photo' name='photo' accept='image/*' capture='environment' hidden>
+<input type='file' id='photo' name='photo' accept='image/*' hidden>
 <div id='photo_preview' hidden>
 <img id='photo_preview_img' alt='Selected photo'>
 <button type='button' class='photo-x' id='photo_preview_x' title='Delete this photo' aria-label='Delete this photo'>✕</button>
@@ -24,6 +25,18 @@
 <p style='margin-top:16px'><button class='btn' type='submit'>Record chore</button></p>
 </form></div>
 <script>
+function updateChoreDesc() {
+  var sel = document.getElementById('chore');
+  var box = document.getElementById('chore_desc');
+  var text = document.getElementById('chore_desc_text');
+  if (!sel || !box || !text) return;
+  var opt = sel.options[sel.selectedIndex];
+  var desc = opt ? opt.getAttribute('data-description') : '';
+  if (desc) { text.textContent = desc; box.hidden = false; }
+  else { text.textContent = ''; box.hidden = true; }
+}
+document.getElementById('chore').addEventListener('change', updateChoreDesc);
+updateChoreDesc();
 function validateAdd() {
   if (!document.getElementById('kid_hidden').value) {
     alert('Pick who did the chore (tap an avatar) first.');

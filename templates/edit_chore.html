@@ -3,6 +3,8 @@
 <form method='post' action='/adult/chores/edit/{{chore_id}}'>
 <label for='name'>Chore name</label>
 <input type='text' id='name' name='name' maxlength='60' value='{{chore_name}}' required>
+<label for='description'>Description <span class='small'>(optional)</span></label>
+<input type='text' id='description' name='description' maxlength='200' value='{{chore_description}}' placeholder='What&rsquo;s expected'>
 <label for='value'>Value</label>
 <input type='number' id='value' name='value' step='0.01' min='0' value='{{chore_value}}' required>
 <p class='val-hint'>Value rule: a bare whole number is minor units (e.g. 20 = &pound;0.20) — a decimal is major units (e.g. 2.50 = &pound;2.50).</p>

@@ -4,7 +4,7 @@
 Adds (safely, without overwriting anything that exists):
   • three kids (Alice, Ben, Chloe)
   • two grown-ups (Dad, Mom), both with PIN `1234`
-  • a few default chores, only if the chore list is empty
+  • a few default chores (with descriptions), only if the chore list is empty
   • ~30 submitted chores spanning the last ~4 weeks, spread across the
     pending / approved / rejected states (with a few photo uploads and a
     few rejected-and-blocked re-submissions)
@@ -38,13 +38,13 @@ KIDS = [
     ("Chloe", 1.25, (234, 88, 12)),     # orange
 ]
 
-# Default chores (minor units, e.g. cents) — only used if the list is empty.
+# Default chores (name, minor units, description) — only used if the list is empty.
 DEFAULT_CHORES = [
-    ("Homework", 150),
-    ("Plate spinning", 120),
-    ("Tidy bedroom", 200),
-    ("Take out trash", 90),
-    ("Walk the dog", 150),
+    ("Homework", 150, "Finish all your homework and maths worksheets before bedtime."),
+    ("Plate spinning", 120, "Clear the table and tidy up the kitchen after dinner."),
+    ("Tidy bedroom", 200, "Pick up laundry and toys, and make your bed neatly."),
+    ("Take out trash", 90, "Empty the bin and put the bag out in the evening."),
+    ("Walk the dog", 150, "Take the dog for a walk and bring them back by dinner time."),
 ]
 
 TIME_SLOTS = ["morning", "afternoon", "evening"]
@@ -139,8 +139,9 @@ def main():
         existing_chores = conn.execute("SELECT name FROM chore_list").fetchall()
         created_chores = []
         if len(existing_chores) == 0:
-            for name, value in DEFAULT_CHORES:
-                conn.execute("INSERT INTO chore_list (name, value) VALUES (?,?)", (name, value))
+            for name, value, description in DEFAULT_CHORES:
+                conn.execute("INSERT INTO chore_list (name, value, description) VALUES (?,?,?)",
+                             (name, value, description))
                 created_chores.append(name)
         chore_list = [(r["name"], int(r["value"] or 0)) for r in
                       conn.execute("SELECT name, value FROM chore_list")]

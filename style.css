@@ -224,3 +224,11 @@ a.manage-card:hover h2{color:var(--brand-d)}
 .rationale{border-left:4px solid var(--bad);background:rgba(239,68,68,.08);padding:8px 10px;border-radius:8px;margin:6px 0 2px;font-size:.88rem}
 .tag.pending{background:var(--pill-bg,#e0e7ff);color:var(--pill-ink,#3730a3)}
 .tag.rejected{background:#fee2e2;color:#991b1b}
+.pick-link{font-size:.82rem;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+
+.chore-desc{display:block;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--card);color:var(--ink)}
+.chore-desc[hidden]{display:none}
+.chore-desc-label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);margin-bottom:3px}
+.chore-desc-label + #chore_desc_text{display:block;line-height:1.45}
+
+table.table .chore-desc-cell{max-width:280px}
